@@ -209,3 +209,35 @@ Valida de extremo a extremo:
 5. Restricción 403 Forbidden a usuarios normales en `/admin` y `/admin/panel`.
 6. Autorización 200 OK a usuarios administradores.
 7. Rechazo de tokens manipulados/falsos (401).
+
+---
+
+## 🛡️ Taller 5: Resiliencia en FastAPI (LAB 11: Rate Limiting + Circuit Breaker + Retry)
+
+Implementación de patrones de estabilidad y tolerancia a fallos en `orders-service`:
+
+### 1. Componentes Clave (`orders-service/middleware.py`)
+* **Rate Limiter (Ventana Deslizante):**
+  * Controla hasta **100 solicitudes por minuto por cada IP**.
+  * Al superar el umbral, devuelve de inmediato un código HTTP **`429 Too Many Requests`** con cabecera `Retry-After: 60`.
+* **Circuit Breaker:**
+  * Protege las llamadas hacia `catalog-service`.
+  * Estados:
+    * `CLOSED`: Operación normal.
+    * `OPEN`: Se activa tras **5 fallos consecutivos**, bloqueando llamadas de inmediato con **`503 Service Unavailable`** para no sobrecargar el servicio caído.
+    * `HALF_OPEN`: Tras **60 segundos de recuperación**, permite una prueba para verificar si el servicio externo se recuperó.
+* **Retry with Exponential Backoff:**
+  * Reintenta llamadas transitorias hasta **3 veces** esperando progresivamente: `1s`, `2s`, etc.
+
+### 2. Endpoints y Monitoreo de Resiliencia
+| Método | Endpoint | Descripción |
+| :--- | :--- | :--- |
+| `GET` | `/resilience/status` | Monitorea en tiempo real el estado del Circuit Breaker (`closed`, `open`, `half_open`, fallos) y métricas de IPs del Rate Limiter |
+| `POST` | `/orders` | Protegido con `call_catalog_with_breaker` y `retry_with_backoff` al consultar disponibilidad |
+
+### 3. Suite Automatizada de Pruebas
+Para ejecutar las pruebas completas del Taller 5 en cualquier momento:
+```bash
+python test_taller5_resilience.py
+```
+

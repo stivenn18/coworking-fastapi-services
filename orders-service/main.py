@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from datetime import datetime, timedelta
 from typing import List, Optional
 from fastapi import FastAPI, HTTPException, Query, Request, Depends, status
+from fastapi.responses import RedirectResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 import httpx
@@ -25,6 +26,13 @@ from auth import (
     require_role,
     ACCESS_TOKEN_EXPIRE_MINUTES
 )
+from middleware import (
+    rate_limit_middleware,
+    catalog_circuit,
+    rate_limiter,
+    call_catalog_with_breaker,
+    retry_with_backoff
+)
 
 # Crear tablas si no existen
 Base.metadata.create_all(bind=engine)
@@ -32,8 +40,16 @@ Base.metadata.create_all(bind=engine)
 app = FastAPI(
     title="Orders Service - Advanced Backend",
     version="3.0.0",
-    description="Microservicio de órdenes con autenticación JWT, RBAC y persistencia en PostgreSQL"
+    description="Microservicio de órdenes con autenticación JWT, RBAC, Rate Limiting y Circuit Breaker"
 )
+
+# Registrar el middleware de Rate Limiting (LAB 11)
+app.middleware("http")(rate_limit_middleware)
+
+@app.get("/", include_in_schema=False)
+def root():
+    """Redirige automáticamente a la documentación interactiva Swagger UI."""
+    return RedirectResponse(url="/docs")
 
 CATALOG_SERVICE_URL = os.getenv("CATALOG_SERVICE_URL", "http://catalog-service:8001")
 ANALYTICS_SERVICE_URL = os.getenv("ANALYTICS_SERVICE_URL", "http://analytics-service:8003")
@@ -117,6 +133,27 @@ def get_admin_panel(current_user: UserModel = Depends(require_role("admin"))):
         "panel": "Panel de Administración del Coworking",
         "solicitante": current_user.email,
         "rol": current_user.role
+    }
+
+# ==============================================================================
+# ENDPOINT DE MONITOREO DE RESILIENCIA (LAB 11)
+# ==============================================================================
+@app.get("/resilience/status")
+def get_resilience_status():
+    """Retorna el estado en tiempo real del Circuit Breaker y Rate Limiter."""
+    return {
+        "rate_limiter": {
+            "max_requests": rate_limiter.max_requests,
+            "window_seconds": rate_limiter.window_seconds,
+            "tracked_ips_count": len(rate_limiter.requests)
+        },
+        "circuit_breaker": {
+            "state": catalog_circuit.state,
+            "failure_count": catalog_circuit.failure_count,
+            "failure_threshold": catalog_circuit.failure_threshold,
+            "recovery_timeout": catalog_circuit.recovery_timeout,
+            "last_failure_time": catalog_circuit.last_failure_time
+        }
     }
 
 # ==============================================================================
@@ -207,29 +244,22 @@ async def create_order(
             detail="Hours must be greater than 0"
         )
 
-    # Consulta al catálogo
+    # Consulta al catálogo protegida por Circuit Breaker + Retry with Backoff (LAB 11)
     catalog_url = f"{CATALOG_SERVICE_URL}/spaces/{space_id}"
     try:
-        async with get_http_client() as client:
-            response = await client.get(catalog_url)
-    except (httpx.RequestError, httpx.TimeoutException):
+        space_data = await retry_with_backoff(
+            lambda: call_catalog_with_breaker(catalog_url),
+            max_retries=3,
+            base_delay=0.5
+        )
+    except HTTPException as http_exc:
+        raise http_exc
+    except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Catalog service unavailable"
+            detail=f"Catalog service communication error: {str(exc)}"
         )
 
-    if response.status_code == 404:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Space with id {space_id} not found in catalog"
-        )
-    elif response.status_code != 200:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Catalog service unavailable"
-        )
-
-    space_data = response.json()
     price_per_hour = space_data["price_per_hour"]
     total_price = price_per_hour * hours
 
