@@ -1,10 +1,13 @@
 # Coworking Services - De Microservicios a Sistemas Distribuidos Inteligentes
 
-Proyecto integral que abarca la evolución arquitectónica completa a través de 4 talleres:
+Proyecto integral que abarca la evolución arquitectónica completa a través de 6 talleres:
 1. **Taller 1:** Microservicios con FastAPI, Docker Compose y Chaos Engineering.
 2. **Taller 2:** Migración Serverless y Event-Driven con AWS SAM, API Gateway, EventBridge, SQS y Lambdas.
 3. **Taller 3:** Bases de Datos en la Nube con PostgreSQL en AWS RDS (SQLAlchemy + Alembic) y MongoDB Atlas para Analytics.
 4. **Taller 4:** Backend Avanzado FastAPI - Autenticación JWT, Hashes bcrypt, Jerarquía RBAC y Protección de Rutas (LAB 10).
+5. **Taller 5:** Resiliencia y Alta Disponibilidad - Rate Limiting (429), Circuit Breaker (503) y Retry with Exponential Backoff (LAB 11).
+6. **Taller 6:** APIs de Inteligencia Artificial - Integración de OpenAI GPT-4o-mini con AsyncOpenAI para Recomendación Inteligente, Marketing Automático y Analítica Predictiva (LAB 12).
+7. **Taller 7:** Azure Cognitive Services & Endpoints Integrados de IA en FastAPI - Análisis de Sentimientos, Minería de Opiniones (Opinion Mining), Extracción de Frases Clave y Lambda Integration (LAB 13 & LAB 14).
 
 ---
 
@@ -240,4 +243,89 @@ Para ejecutar las pruebas completas del Taller 5 en cualquier momento:
 ```bash
 python test_taller5_resilience.py
 ```
+
+---
+
+## 🤖 Taller 6: APIs de Inteligencia Artificial (LAB 12: Integración OpenAI GPT-4o-mini)
+
+Microservicio inteligente de recomendaciones, marketing automático y analítica predictiva en `ai_service`:
+
+### 1. Componentes Clave (`ai_service/openai_client.py`)
+* **Cliente Asíncrono (`AsyncOpenAI`):** Maneja llamadas no bloqueantes hacia los modelos de OpenAI para alto rendimiento.
+* **1. Recomendación Inteligente (`recommend_space`):**
+  * Analiza las necesidades expresadas en lenguaje natural por el usuario (personas, presupuesto, horas, requerimientos) y los espacios disponibles.
+  * Devuelve una respuesta JSON estructurada con: `recommended_space_id`, `confidence`, `reasoning`, `alternatives` y `tips`.
+* **2. Generación de Descripciones Comerciales (`generate_space_description`):**
+  * Redacta automáticamente descripciones persuasivas y profesionales (< 100 palabras) para publicar espacios en el catálogo.
+* **3. Análisis de Patrones de Uso (`analyze_booking_pattern`):**
+  * Procesa historiales de reservas y detecta horas pico (`peak_hours`), espacios subutilizados (`underutilized_spaces`), recomendaciones comerciales y predicción de demanda.
+
+### 2. Endpoints de la API (`ai_service/main.py` - Puerto 8004)
+| Método | Endpoint | Descripción |
+| :--- | :--- | :--- |
+| `POST` | `/ai/recommend` | Recibe preferencias y espacios disponibles; retorna la recomendación en JSON |
+| `POST` | `/ai/describe` | Recibe datos básicos de un espacio; genera su descripción comercial atractiva |
+| `POST` | `/ai/analyze` | Recibe historial de reservas; retorna horas pico y sugerencias de negocio |
+| `GET` | `/health` | Estado del microservicio y verificación de API Key de OpenAI |
+
+### 3. Suite de Pruebas Automatizada
+Para ejecutar las pruebas completas del Taller 6:
+```bash
+python test_ai.py
+```
+*(Funciona tanto con tu clave de OpenAI en el archivo `.env` como en modo autónomo de validación).*
+
+---
+
+## ☁️ Taller 7: Azure Cognitive Services & Endpoints Integrados de IA (LAB 13 & LAB 14)
+
+Integración de procesamiento de lenguaje natural avanzado con **Microsoft Azure AI Language** y unificación arquitectónica mediante FastAPI y AWS Lambda:
+
+### 1. Componentes Clave (`ai_service/azure_client.py`)
+* **Cliente Azure Text Analytics (`TextAnalyticsClient`):** Conexión segura usando `AzureKeyCredential` con variables `AZURE_ENDPOINT` y `AZURE_KEY`.
+* **1. Análisis de Sentimientos con Minería de Opiniones (`analyze_sentiment`):**
+  * Habilita `show_opinion_mining=True` e idioma en español (`language="es"`).
+  * Retorna el sentimiento general (`positive`, `negative`, `mixed`, `neutral`) y puntuaciones de confianza (`positive`, `neutral`, `negative`).
+* **2. Extracción de Aspectos (`extract_aspects`):**
+  * Recorre oraciones y `mined_opinions` para desglosar el target (p. ej. *conexión a internet*, *sillas*, *atención*), su sentimiento específico y las valoraciones textuales asociadas (*excelente*, *incómodas*, *demasiado lenta*).
+* **3. Extracción de Frases Clave (`extract_key_phrases`):**
+  * Detecta los conceptos y términos más relevantes del comentario del usuario.
+* **4. Detección de Idioma (`detect_language`):**
+  * Identifica el idioma original del texto (p. ej. *Spanish*).
+* **5. Motor de Resiliencia / Fallback Inteligente:**
+  * Si no hay credenciales activas o hay problemas de conectividad con Azure, un motor heurístico de contingencia garantiza la continuidad operativa y ejecución exitosa de pruebas y frontend.
+
+### 2. Endpoints Unificados en FastAPI (`ai_service/main.py` - LAB 14)
+| Método | Endpoint | Responsable | Descripción |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/health` | Monitoreo | Verifica salud del microservicio: `{"status": "healthy", "service": "ai", "version": "1.0.0"}` |
+| `POST` | `/ai/recommend` | OpenAI | Recomendación inteligente de espacios según presupuesto y necesidades |
+| `POST` | `/ai/analyze-feedback` | Azure AI | Análisis de sentimientos, minería de opiniones y frases clave de reseñas |
+| `POST` | `/ai/generate-description` | OpenAI | Generación automática de descripciones comerciales de espacios |
+| `POST` | `/ai/analyze` | OpenAI | Análisis predictivo de patrones de uso y ocupación |
+
+*Nota arquitectónica:* El endpoint `/ai/analyze-feedback` se implementó como función síncrona `def` para que FastAPI lo ejecute en su threadpool optimizado, evitando el bloqueo del event loop principal.
+
+### 3. Integración Serverless AWS Lambda (`ai_service/lambda_function.py`)
+Permite desplegar la función de análisis de sentimientos directamente en **AWS Lambda (`AI Svc Lambda`)**, recibiendo eventos HTTP de API Gateway y procesándolos con Azure AI Language.
+
+### 4. Interfaz Web Interactiva (Frontend UI Pro)
+El frontend web (accesible en `http://localhost:8004/` o `http://localhost:8004/ui`) incluye la pestaña interactiva **"4. Análisis de Sentimientos (Azure AI)"**:
+* Selector de reseñas predeterminadas (comentario mixto del LAB 13, cliente feliz, queja).
+* Indicador visual de sentimiento con badge y emoji.
+* Barras de porcentaje de confianza (Positivo %, Neutral %, Negativo %).
+* Tarjetas dinámicas de aspectos identificados con iconos de pulgar arriba/abajo y valoraciones.
+* Nube de chips de frases clave y badge de idioma detectado.
+* Visor JSON interactivo de la respuesta cruda de la API.
+
+### 5. Suites de Pruebas Automatizadas
+Para verificar el funcionamiento de los laboratorios 13 y 14:
+```bash
+# Prueba unitaria de Azure Text Analytics (LAB 13)
+python test_azure.py
+
+# Verificación de endpoints FastAPI integrados (LAB 14)
+python test_ai_endpoints.py
+```
+
 

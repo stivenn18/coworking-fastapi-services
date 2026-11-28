@@ -71,6 +71,19 @@ services:
       - coworking-network
     restart: unless-stopped
 
+  ai-service:
+    build:
+      context: ./ai_service
+      dockerfile: Dockerfile
+    container_name: ai-service
+    ports:
+      - "8004:8004"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-tu_clave_api}
+    networks:
+      - coworking-network
+    restart: unless-stopped
+
 networks:
   coworking-network:
     name: coworking_coworking-network

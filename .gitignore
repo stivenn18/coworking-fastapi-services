@@ -18,6 +18,10 @@ __pycache__/
 .aws-sam/
 samconfig.toml
 
+# Environment variables
+.env
+.env.*
+
 # Documents and evidence (not for git)
 evidence/
 *.docx

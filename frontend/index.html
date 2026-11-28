@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-950 text-slate-100">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coworking AI Hub Pro - LAB 12</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .glass-card {
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-input {
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .glass-input:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.8) hue-rotate(180deg);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-full flex flex-col font-sans selection:bg-brand-500 selection:text-white">
+
+  <!-- Header / Navbar -->
+  <header class="sticky top-0 z-50 glass-card border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-violet-500 flex items-center justify-center shadow-lg shadow-brand-500/20">
+          <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-lg text-white tracking-tight">Coworking AI Hub</h1>
+            <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-400 border border-brand-500/20">LAB 12, 13 & 14 PRO</span>
+          </div>
+          <p class="text-xs text-slate-400">OpenAI (GPT-4o-mini) + Azure AI Language (Sentimientos y Aspectos)</p>
+        </div>
+      </div>
+
+      <!-- System Status, Fecha Actual & Docs -->
+      <div class="flex items-center gap-3">
+        <div class="hidden sm:flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 font-mono">
+          <i data-lucide="calendar" class="w-3.5 h-3.5 text-brand-400"></i>
+          <span id="header-today-date">Cargando fecha...</span>
+        </div>
+        <div id="api-status-badge" class="flex items-center gap-2 text-xs px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-400">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse" id="status-indicator"></span>
+          <span id="status-text">Verificando API...</span>
+        </div>
+        <a href="/docs" target="_blank" class="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+          <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Swagger Docs</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+    <!-- Navigation Tabs -->
+    <div class="flex flex-wrap gap-2 border-b border-slate-800 pb-4">
+      <button onclick="switchTab('recommend')" id="tab-btn-recommend" class="tab-btn active px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition bg-brand-600 text-white shadow-lg shadow-brand-600/20">
+        <i data-lucide="compass" class="w-4 h-4"></i>
+        <span>1. Recomendador + Calendario & Descuentos</span>
+      </button>
+      <button onclick="switchTab('describe')" id="tab-btn-describe" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition text-slate-400 hover:text-white hover:bg-slate-900">
+        <i data-lucide="pen-tool" class="w-4 h-4"></i>
+        <span>2. Generador de Anuncios</span>
+      </button>
+      <button onclick="switchTab('analyze')" id="tab-btn-analyze" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition text-slate-400 hover:text-white hover:bg-slate-900">
+        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+        <span>3. Análisis Predictivo Avanzado</span>
+      </button>
+      <button onclick="switchTab('feedback')" id="tab-btn-feedback" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition text-slate-400 hover:text-white hover:bg-slate-900">
+        <i data-lucide="message-square-heart" class="w-4 h-4"></i>
+        <span>4. Análisis de Sentimientos (Azure AI)</span>
+      </button>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 1: RECOMENDADOR INTELIGENTE CON CALENDARIO Y DESCUENTOS -->
+    <!-- ========================================================================= -->
+    <div id="tab-content-recommend" class="tab-content space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Columna Izquierda: Formulario de Reserva y Descuentos -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="glass-card p-6 rounded-2xl space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-bold text-white flex items-center gap-2">
+                <i data-lucide="calendar-check" class="w-4 h-4 text-brand-400"></i>
+                Reserva Inteligente
+              </h2>
+              <span class="text-[11px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+                Descuento Activo
+              </span>
+            </div>
+            <p class="text-xs text-slate-400">Configura la fecha, personas y necesidades. El sistema calcula descuentos por volumen y franja horaria.</p>
+
+            <form id="form-recommend" onsubmit="handleRecommend(event)" class="space-y-4">
+              <!-- Qué busca -->
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">¿Qué tipo de espacio buscas?</label>
+                <input type="text" id="rec-need" required value="Sala de reuniones para presentación con clientes"
+                  class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm text-white placeholder-slate-500 outline-none transition" />
+              </div>
+
+              <!-- Calendario y Horario -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-900/80 border border-slate-800">
+                <div>
+                  <label class="block text-[11px] font-semibold text-brand-300 mb-1 flex items-center gap-1">
+                    <i data-lucide="calendar" class="w-3 h-3"></i> Fecha de Reserva
+                  </label>
+                  <input type="date" id="rec-date" required
+                    class="glass-input w-full px-3 py-2 rounded-lg text-xs text-white outline-none font-mono transition" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-brand-300 mb-1 flex items-center gap-1">
+                    <i data-lucide="clock" class="w-3 h-3"></i> Hora de Inicio
+                  </label>
+                  <select id="rec-time" onchange="updateDiscountEstimate()"
+                    class="glass-input w-full px-3 py-2 rounded-lg text-xs text-white outline-none font-mono transition">
+                    <option value="08:00">08:00 AM (Valle -5%)</option>
+                    <option value="09:00">09:00 AM</option>
+                    <option value="10:00" selected>10:00 AM (Pico)</option>
+                    <option value="12:00">12:00 PM (Valle -5%)</option>
+                    <option value="14:00">02:00 PM</option>
+                    <option value="16:00">04:00 PM (Pico)</option>
+                    <option value="18:00">06:00 PM (Valle -5%)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Personas, Horas y Presupuesto -->
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300 mb-1.5 flex items-center justify-between">
+                    <span>Nº Personas</span>
+                    <span id="discount-people-tag" class="text-[10px] text-emerald-400 font-mono font-bold">-15% grupo</span>
+                  </label>
+                  <input type="number" id="rec-people" required min="1" max="50" value="5" oninput="updateDiscountEstimate()"
+                    class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm text-white outline-none transition font-mono" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300 mb-1.5 flex items-center justify-between">
+                    <span>Duración</span>
+                    <span id="discount-hours-tag" class="text-[10px] text-indigo-400 font-mono font-bold">-10% (+3h)</span>
+                  </label>
+                  <input type="number" id="rec-hours" required min="1" max="24" value="3" oninput="updateDiscountEstimate()"
+                    class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm text-white outline-none transition font-mono" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Presupuesto Máximo ($ COP)</label>
+                <input type="number" id="rec-budget" required min="1000" step="5000" value="150000"
+                  class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm text-white outline-none transition font-mono" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Requerimientos Adicionales</label>
+                <textarea id="rec-notes" rows="2"
+                  class="glass-input w-full px-3.5 py-2 rounded-xl text-xs text-white outline-none transition resize-none">Buena conexión wifi de alta velocidad, televisor y ambiente tranquilo</textarea>
+              </div>
+
+              <!-- Barra de cálculo de descuento en vivo -->
+              <div class="p-3.5 rounded-xl bg-gradient-to-r from-emerald-950/40 to-slate-900 border border-emerald-500/30 flex items-center justify-between">
+                <div>
+                  <div class="text-[11px] font-bold text-emerald-400 flex items-center gap-1">
+                    <i data-lucide="tag" class="w-3.5 h-3.5"></i>
+                    Descuento Grupal Estimado:
+                  </div>
+                  <div class="text-xs text-slate-300" id="live-discount-desc">15% por grupo (5 pers.) + 10% por 3 horas</div>
+                </div>
+                <div class="text-right">
+                  <span class="text-lg font-black text-emerald-400 font-mono" id="live-discount-percent">25% OFF</span>
+                </div>
+              </div>
+
+              <button type="submit" id="btn-recommend"
+                class="w-full py-3.5 px-4 rounded-xl font-semibold text-sm bg-brand-600 hover:bg-brand-500 text-white flex items-center justify-center gap-2 shadow-lg shadow-brand-600/30 transition">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                <span id="btn-recommend-text">Recomendar y Aplicar Descuento con IA</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- Mini Calendario de Disponibilidad Semanal -->
+          <div class="glass-card p-5 rounded-2xl">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <i data-lucide="calendar-days" class="w-3.5 h-3.5 text-brand-400"></i>
+                Disponibilidad Semanal
+              </h3>
+              <span class="text-[10px] text-emerald-400 font-mono">Actualizado</span>
+            </div>
+            <div class="grid grid-cols-7 gap-1.5 text-center text-[11px]" id="calendar-mini-grid">
+              <!-- Se genera dinámicamente con JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Columna Derecha: Tarjeta de Recomendación + Desglose Financiero -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="glass-card p-7 rounded-2xl space-y-6">
+            
+            <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center">
+                  <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm font-bold text-white">Recomendación Personalizada</h3>
+                  <div class="text-xs text-slate-400 flex items-center gap-2">
+                    <span id="res-date-display" class="font-mono text-brand-300">📅 Hoy</span>
+                    <span>•</span>
+                    <span id="res-people-display" class="text-slate-300">👥 5 personas</span>
+                  </div>
+                </div>
+              </div>
+              <span id="rec-confidence-badge" class="px-3 py-1 rounded-full text-xs font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                Confianza: 95%
+              </span>
+            </div>
+
+            <!-- Espacio Ganador Destacado -->
+            <div class="p-5 rounded-2xl bg-gradient-to-r from-brand-900/40 via-slate-900 to-violet-900/30 border border-brand-500/30 relative overflow-hidden">
+              <div class="flex items-start justify-between relative z-10">
+                <div>
+                  <div class="text-xs uppercase font-bold tracking-wider text-brand-400 mb-1 flex items-center gap-1.5">
+                    <i data-lucide="award" class="w-3.5 h-3.5"></i> Espacio Más Adecuado
+                  </div>
+                  <div class="text-2xl font-black text-white tracking-tight" id="rec-winner-id">ESP001 - Sala Ejecutiva</div>
+                  <div class="text-xs text-slate-400 mt-0.5">Capacidad: 6 personas • Wifi 500 Mbps • TV 65" para presentaciones</div>
+                </div>
+                <div class="text-right">
+                  <div class="text-xs text-slate-400">Tarifa Base</div>
+                  <div class="text-lg font-bold text-slate-300 font-mono" id="rec-base-rate">$40.000/h</div>
+                </div>
+              </div>
+
+              <!-- Razonamiento de la IA -->
+              <div class="mt-4 p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/80 text-xs text-slate-300 leading-relaxed font-sans" id="rec-reasoning">
+                "El espacio cuenta con capacidad óptima para 5 personas, cumple con los requisitos de internet de alta velocidad y se ajusta a tu presupuesto total con el descuento grupal aplicado."
+              </div>
+            </div>
+
+            <!-- DESGLOSE DEL DESCUENTO DE LAS PERSONAS Y PRECIO FINAL -->
+            <div class="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                  <i data-lucide="calculator" class="w-3.5 h-3.5 text-emerald-400"></i>
+                  Liquidación de Reserva y Descuentos
+                </span>
+                <span class="text-[10px] text-slate-400 font-mono">Detalle transparente</span>
+              </div>
+
+              <div class="space-y-1.5 text-xs font-mono">
+                <div class="flex justify-between text-slate-400">
+                  <span>Precio regular (3 horas x $40.000):</span>
+                  <span id="price-subtotal">$120.000</span>
+                </div>
+                <div class="flex justify-between text-emerald-400">
+                  <span id="label-discount-people">Descuento por Equipo (5 personas - 15%):</span>
+                  <span id="price-discount-people">-$18.000</span>
+                </div>
+                <div class="flex justify-between text-emerald-400">
+                  <span id="label-discount-duration">Descuento por Larga Duración (3h - 10%):</span>
+                  <span id="price-discount-duration">-$12.000</span>
+                </div>
+                <div class="flex justify-between text-slate-500" id="row-discount-offpeak">
+                  <span>Descuento Horario Valle (fuera de pico):</span>
+                  <span id="price-discount-offpeak">$0</span>
+                </div>
+              </div>
+
+              <!-- Total Final Ahorro -->
+              <div class="pt-3 border-t border-slate-800 flex items-center justify-between">
+                <div>
+                  <div class="text-[10px] uppercase font-bold text-slate-400">Total Final a Pagar</div>
+                  <div class="text-xs text-emerald-400 font-semibold" id="price-total-savings">¡Ahorraste $30.000 en total!</div>
+                </div>
+                <div class="text-right">
+                  <span class="text-2xl font-black text-white font-mono" id="price-final-total">$90.000</span>
+                  <span class="text-xs text-slate-400 font-mono">COP</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Alternativas y Consejos -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
+                <div class="text-xs font-bold text-slate-300 mb-2 flex items-center gap-1.5">
+                  <i data-lucide="layers" class="w-3.5 h-3.5 text-brand-400"></i>
+                  Otras Alternativas Disponibles
+                </div>
+                <div id="rec-alternatives" class="flex flex-wrap gap-1.5">
+                  <span class="px-2.5 py-1 rounded-md bg-slate-800 text-xs text-slate-300 font-mono">ESP002 (Oficina Privada)</span>
+                  <span class="px-2.5 py-1 rounded-md bg-slate-800 text-xs text-slate-300 font-mono">ESP003 (Conferencias)</span>
+                </div>
+              </div>
+
+              <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
+                <div class="text-xs font-bold text-slate-300 mb-2 flex items-center gap-1.5">
+                  <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-amber-400"></i>
+                  Recomendaciones de la IA
+                </div>
+                <ul id="rec-tips" class="text-xs text-slate-400 space-y-1 list-disc list-inside">
+                  <li>Llegar 10 minutos antes para verificar configuración de pantallas.</li>
+                  <li>Aprovechar la franja horaria reservada para máxima productividad.</li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- JSON crudo para auditoría técnica -->
+            <details class="text-xs border-t border-slate-800/80 pt-3 group">
+              <summary class="cursor-pointer text-slate-400 hover:text-white font-mono flex items-center justify-between">
+                <span>Ver respuesta JSON cruda del modelo</span>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition group-open:rotate-180"></i>
+              </summary>
+              <pre id="rec-raw-json" class="mt-2.5 p-3 rounded-lg bg-slate-950 font-mono text-[11px] text-emerald-400 overflow-x-auto border border-slate-800">{ "status": "Listo para consultar" }</pre>
+            </details>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 2: GENERADOR DE ANUNCIOS COMERCIALES CON DESCUENTO -->
+    <!-- ========================================================================= -->
+    <div id="tab-content-describe" class="tab-content hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <!-- Formulario -->
+        <div class="lg:col-span-5 glass-card p-6 rounded-2xl space-y-4">
+          <h2 class="text-base font-bold text-white mb-1 flex items-center gap-2">
+            <i data-lucide="file-text" class="w-4 h-4 text-brand-400"></i>
+            Datos del Espacio a Promocionar
+          </h2>
+          <p class="text-xs text-slate-400 mb-4">Ingresa las características y la IA redactará una descripción comercial atractiva (< 100 palabras) resaltando ofertas.</p>
+
+          <form id="form-describe" onsubmit="handleDescribe(event)" class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1.5">Nombre del Espacio</label>
+              <input type="text" id="desc-name" required value="Terraza Creativa Coworking"
+                class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm text-white outline-none transition" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Capacidad</label>
+                <input type="number" id="desc-capacity" required min="1" value="8"
+                  class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm text-white outline-none transition" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Precio Base / Hora ($)</label>
+                <input type="number" id="desc-price" required min="5000" step="5000" value="35000"
+                  class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm text-white outline-none transition" />
+              </div>
+            </div>
+
+            <button type="submit" id="btn-describe"
+              class="w-full py-3.5 px-4 rounded-xl font-semibold text-sm bg-brand-600 hover:bg-brand-500 text-white flex items-center justify-center gap-2 shadow-lg shadow-brand-600/30 transition">
+              <i data-lucide="wand-2" class="w-4 h-4"></i>
+              <span id="btn-describe-text">Generar Anuncio Comercial</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Tarjeta de Anuncio Generada -->
+        <div class="lg:col-span-7 glass-card p-7 rounded-2xl flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between pb-4 border-b border-slate-800 mb-6">
+              <span class="text-xs font-bold text-brand-400 uppercase tracking-wider">Preview de Publicación</span>
+              <button onclick="copyDescription()" class="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span id="copy-btn-text">Copiar texto</span>
+              </button>
+            </div>
+
+            <div class="p-6 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-4">
+              <div class="flex items-start justify-between">
+                <div>
+                  <h3 class="text-xl font-bold text-white" id="preview-space-name">Terraza Creativa Coworking</h3>
+                  <div class="flex items-center gap-3 text-xs text-slate-400 mt-1">
+                    <span class="flex items-center gap-1"><i data-lucide="users" class="w-3.5 h-3.5"></i> Hasta <strong class="text-slate-200" id="preview-cap">8</strong> personas</span>
+                    <span class="flex items-center gap-1 text-emerald-400"><i data-lucide="tag" class="w-3.5 h-3.5"></i> Descuentos de grupo disponibles</span>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <div class="text-lg font-black text-emerald-400 font-mono" id="preview-price">$35.000</div>
+                  <div class="text-[10px] text-slate-500">por hora</div>
+                </div>
+              </div>
+
+              <div class="p-4 rounded-xl bg-slate-950/80 border border-slate-800/80 text-sm text-slate-300 leading-relaxed font-sans" id="preview-desc">
+                "Terraza Creativa Coworking es un espacio ideal para reuniones de trabajo, encuentros empresariales y sesiones colaborativas. Tiene capacidad para 8 personas y ofrece un ambiente profesional para desarrollar tus proyectos. Reserva por $35.000 la hora y disfruta de un entorno diseñado para favorecer la productividad."
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 flex items-center justify-between text-xs text-slate-500 pt-4 border-t border-slate-800">
+            <span>Generado con parámetro <code>temperature=0.7</code></span>
+            <span>Máximo 100 palabras</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 3: ANÁLISIS PREDICTIVO AVANZADO CON HORAS PICO Y MATRIZ DE DEMANDA -->
+    <!-- ========================================================================= -->
+    <div id="tab-content-analyze" class="tab-content hidden space-y-6">
+      
+      <!-- KPIs Superiores de Ocupación -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="glass-card p-5 rounded-2xl border-l-4 border-l-brand-500">
+          <div class="text-xs uppercase font-bold text-slate-400 mb-1">Horas Pico Detectadas</div>
+          <div class="text-2xl font-black text-white font-mono" id="analysis-peak-hours">16:00, 10:00</div>
+          <div class="text-[11px] text-brand-400 mt-1 flex items-center gap-1">
+            <i data-lucide="trending-up" class="w-3 h-3"></i> Ocupación máxima 85%
+          </div>
+        </div>
+
+        <div class="glass-card p-5 rounded-2xl border-l-4 border-l-amber-500">
+          <div class="text-xs uppercase font-bold text-slate-400 mb-1">Espacio Subutilizado</div>
+          <div class="text-2xl font-black text-amber-400 font-mono" id="analysis-underutilized">ESP002</div>
+          <div class="text-[11px] text-amber-400/80 mt-1 flex items-center gap-1">
+            <i data-lucide="alert-triangle" class="w-3 h-3"></i> Ocupación baja (22%)
+          </div>
+        </div>
+
+        <div class="glass-card p-5 rounded-2xl border-l-4 border-l-emerald-500">
+          <div class="text-xs uppercase font-bold text-slate-400 mb-1">Pronóstico de Demanda</div>
+          <div class="text-2xl font-black text-emerald-400 uppercase font-mono" id="analysis-demand">ALTA (+18%)</div>
+          <div class="text-[11px] text-emerald-400/80 mt-1 flex items-center gap-1">
+            <i data-lucide="calendar" class="w-3 h-3"></i> Siguiente semana
+          </div>
+        </div>
+
+        <div class="glass-card p-5 rounded-2xl border-l-4 border-l-violet-500">
+          <div class="text-xs uppercase font-bold text-slate-400 mb-1">Estrategia Dinámica</div>
+          <div class="text-xl font-bold text-violet-300 font-mono">-15% Horas Valle</div>
+          <div class="text-[11px] text-slate-400 mt-1">Potencial +35% reservas</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <!-- Visualizador de Curva Horaria y Tabla de Datos -->
+        <div class="lg:col-span-6 glass-card p-6 rounded-2xl space-y-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i data-lucide="activity" class="w-4 h-4 text-brand-400"></i>
+                Curva de Demanda por Horario
+              </h3>
+              <p class="text-xs text-slate-400">Distribución de reservas en el día.</p>
+            </div>
+            <button onclick="handleAnalyze()" id="btn-analyze"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 hover:bg-brand-500 text-white flex items-center gap-1.5 transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span id="btn-analyze-text">Re-analizar</span>
+            </button>
+          </div>
+
+          <!-- Gráfico visual de barras de ocupación horaria -->
+          <div class="space-y-2.5 text-xs font-mono">
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                <span>08:00 AM (Valle)</span>
+                <span>3 reservas (25%)</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden">
+                <div class="h-full bg-slate-600 rounded-full" style="width: 25%"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px] text-amber-300 font-semibold mb-1">
+                <span>10:00 AM (Hora Pico) 🔥</span>
+                <span class="text-amber-400">9 reservas (80%)</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden">
+                <div class="h-full bg-amber-400 rounded-full" style="width: 80%"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                <span>12:00 PM (Almuerzo)</span>
+                <span>4 reservas (35%)</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden">
+                <div class="h-full bg-slate-600 rounded-full" style="width: 35%"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                <span>02:00 PM (Tarde)</span>
+                <span>7 reservas (60%)</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden">
+                <div class="h-full bg-brand-500 rounded-full" style="width: 60%"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px] text-rose-300 font-semibold mb-1">
+                <span>04:00 PM (Pico Máximo) 🔥</span>
+                <span class="text-rose-400">12 reservas (95%)</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden">
+                <div class="h-full bg-rose-500 rounded-full" style="width: 95%"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                <span>06:00 PM (Cierre)</span>
+                <span>3 reservas (25%)</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden">
+                <div class="h-full bg-slate-600 rounded-full" style="width: 25%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 text-[11px] text-slate-400 flex items-center justify-between">
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span> Horas Pico: Tarifa Completa</span>
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> Horas Valle: -15% Descuento</span>
+          </div>
+        </div>
+
+        <!-- Estrategias de Negocio y Precios Dinámicos -->
+        <div class="lg:col-span-6 glass-card p-6 rounded-2xl space-y-5">
+          <div>
+            <h3 class="text-sm font-bold text-white flex items-center gap-2 mb-1">
+              <i data-lucide="lightbulb" class="w-4 h-4 text-amber-400"></i>
+              Recomendaciones Estratégicas del Modelo IA
+            </h3>
+            <p class="text-xs text-slate-400">Acciones automatizadas sugeridas para maximizar ingresos y ocupación.</p>
+          </div>
+
+          <div class="space-y-3" id="analysis-recommendations-cards">
+            <!-- Tarjeta Estrategia 1 -->
+            <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full bg-brand-400"></span>
+                  Descuento Dinámico en Horas Valle
+                </span>
+                <span class="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">Recomendado</span>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Aplicar un descuento del 15% en las franjas de 08:00 a 10:00 y 12:00 a 14:00 para incentivar reservas de trabajadores independientes y balancear la carga de la red.
+              </p>
+            </div>
+
+            <!-- Tarjeta Estrategia 2 -->
+            <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                  Impulso a Espacio ESP002 (Oficina Privada)
+                </span>
+                <span class="text-[10px] font-mono text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded">Baja Demanda</span>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Lanzar paquete corporativo semanal con tarifa plana para nómadas digitales o startups de 2 personas, convirtiendo capacidad ociosa en ingresos fijos.
+              </p>
+            </div>
+
+            <!-- Tarjeta Estrategia 3 -->
+            <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full bg-violet-400"></span>
+                  Descuento por Volumen y Grupos
+                </span>
+                <span class="text-[10px] font-mono text-violet-400 bg-violet-500/10 px-2 py-0.5 rounded">Fidelización</span>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Ofrecer 10% a 20% de descuento automático en reservas de más de 4 personas o más de 3 horas de duración, garantizando reservas de alto ticket promedio.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 4: ANÁLISIS DE SENTIMIENTOS (AZURE AI LANGUAGE - LAB 13 & 14) -->
+    <!-- ========================================================================= -->
+    <div id="tab-content-feedback" class="tab-content hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Columna Izquierda: Formulario de Comentario de Cliente -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="glass-card rounded-2xl p-6 shadow-xl space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+              <div class="flex items-center gap-2">
+                <i data-lucide="message-square-heart" class="w-5 h-5 text-indigo-400"></i>
+                <h2 class="font-bold text-base text-white">Comentario del Usuario</h2>
+              </div>
+              <span class="text-[10px] font-mono text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded">Azure AI Language</span>
+            </div>
+
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Analiza en tiempo real el sentimiento, opiniones minadas por aspectos (Opinion Mining) y frases clave con Microsoft Azure Cognitive Services.
+            </p>
+
+            <!-- Presets rápidos para pruebas -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-2">Comentarios de prueba predeterminados:</label>
+              <div class="grid grid-cols-1 gap-2">
+                <button type="button" onclick="loadFeedbackPreset('mixed')" class="text-left text-xs px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 transition flex items-center justify-between">
+                  <span>⚖️ <strong>LAB 13:</strong> Comentario Mixto (Aspectos)</span>
+                  <span class="text-[10px] text-amber-400 bg-amber-400/10 px-1.5 py-0.5 rounded">Mixto</span>
+                </button>
+                <button type="button" onclick="loadFeedbackPreset('positive')" class="text-left text-xs px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 transition flex items-center justify-between">
+                  <span>⭐ <strong>Cliente Feliz:</strong> Muy Positivo</span>
+                  <span class="text-[10px] text-emerald-400 bg-emerald-400/10 px-1.5 py-0.5 rounded">Positivo</span>
+                </button>
+                <button type="button" onclick="loadFeedbackPreset('negative')" class="text-left text-xs px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 transition flex items-center justify-between">
+                  <span>⚠️ <strong>Queja / Reclamo:</strong> Negativo</span>
+                  <span class="text-[10px] text-rose-400 bg-rose-400/10 px-1.5 py-0.5 rounded">Negativo</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Formulario -->
+            <form id="feedback-form" onsubmit="handleAnalyzeFeedback(event)" class="space-y-4 pt-2">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Texto de la Opinión o Reseña:</label>
+                <textarea id="feedback-text" rows="4" required class="glass-input w-full rounded-xl p-3 text-sm text-slate-100 placeholder-slate-500 focus:outline-none transition resize-none">El espacio de coworking es excelente. La conexión a internet es muy rápida, pero las sillas son incómodas y la atención del personal es demasiado lenta.</textarea>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300 mb-1">ID del Espacio:</label>
+                  <input type="text" id="feedback-space-id" value="SPACE001" class="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none font-mono">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300 mb-1">Correo de Usuario:</label>
+                  <input type="email" id="feedback-user-email" value="cliente@empresa.com" class="glass-input w-full rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none font-mono">
+                </div>
+              </div>
+
+              <button type="submit" id="btn-feedback" class="w-full py-3 px-4 rounded-xl font-bold text-sm bg-gradient-to-r from-cyan-600 via-indigo-600 to-violet-600 hover:from-cyan-500 hover:to-violet-500 text-white shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 transition">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                <span id="btn-feedback-text">Analizar Sentimiento con Azure AI</span>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Columna Derecha: Visualización de Resultados de Azure -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="glass-card rounded-2xl p-6 shadow-xl space-y-6">
+            
+            <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+              <div>
+                <h3 class="font-bold text-base text-white">Resultado del Análisis de Azure AI</h3>
+                <p class="text-xs text-slate-400">Endpoint: <code class="font-mono text-cyan-400">POST /ai/analyze-feedback</code></p>
+              </div>
+              <div id="feedback-lang-badge" class="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 font-mono">
+                <i data-lucide="globe" class="w-3.5 h-3.5 text-cyan-400"></i>
+                <span id="feedback-language">Idioma: Spanish</span>
+              </div>
+            </div>
+
+            <!-- Resumen de Sentimiento General -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="glass-card rounded-xl p-4 border border-slate-800/80 bg-slate-900/60 sm:col-span-1 flex flex-col justify-between">
+                <span class="text-xs text-slate-400 font-medium">Sentimiento General</span>
+                <div class="my-2">
+                  <div id="sentiment-badge-box" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 font-bold text-sm uppercase tracking-wide">
+                    <span id="sentiment-icon">⚖️</span>
+                    <span id="sentiment-text">MIXTO</span>
+                  </div>
+                </div>
+                <span class="text-[11px] text-slate-500">Detectado por Azure Language</span>
+              </div>
+
+              <!-- Barras de Nivel de Confianza -->
+              <div class="glass-card rounded-xl p-4 border border-slate-800/80 bg-slate-900/60 sm:col-span-2 space-y-2.5">
+                <span class="text-xs text-slate-400 font-medium flex items-center justify-between">
+                  <span>Puntuación de Confianza</span>
+                  <span class="text-[10px] text-slate-500 font-mono">0.00 - 1.00</span>
+                </span>
+
+                <!-- Positivo -->
+                <div class="space-y-1">
+                  <div class="flex justify-between text-[11px]">
+                    <span class="text-emerald-400 font-medium flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> Positivo</span>
+                    <span id="score-positive-txt" class="font-mono text-white">60%</span>
+                  </div>
+                  <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                    <div id="bar-positive" class="bg-emerald-500 h-full rounded-full transition-all duration-500" style="width: 60%"></div>
+                  </div>
+                </div>
+
+                <!-- Neutral -->
+                <div class="space-y-1">
+                  <div class="flex justify-between text-[11px]">
+                    <span class="text-slate-400 font-medium flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-slate-400"></span> Neutral</span>
+                    <span id="score-neutral-txt" class="font-mono text-white">5%</span>
+                  </div>
+                  <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                    <div id="bar-neutral" class="bg-slate-400 h-full rounded-full transition-all duration-500" style="width: 5%"></div>
+                  </div>
+                </div>
+
+                <!-- Negativo -->
+                <div class="space-y-1">
+                  <div class="flex justify-between text-[11px]">
+                    <span class="text-rose-400 font-medium flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-400"></span> Negativo</span>
+                    <span id="score-negative-txt" class="font-mono text-white">55%</span>
+                  </div>
+                  <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                    <div id="bar-negative" class="bg-rose-500 h-full rounded-full transition-all duration-500" style="width: 55%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Aspectos Identificados (Opinion Mining) -->
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                  <i data-lucide="check-check" class="w-4 h-4 text-cyan-400"></i>
+                  Aspectos Identificados (Minería de Opiniones)
+                </h4>
+                <span id="aspects-count-badge" class="text-[10px] font-mono text-slate-400 bg-slate-800 px-2 py-0.5 rounded">4 aspectos</span>
+              </div>
+              <div id="aspects-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <!-- Se llena dinámicamente -->
+              </div>
+            </div>
+
+            <!-- Frases Clave (Key Phrases) -->
+            <div class="space-y-3">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                <i data-lucide="tags" class="w-4 h-4 text-violet-400"></i>
+                Frases Clave Extraídas (Key Phrases)
+              </h4>
+              <div id="key-phrases-container" class="flex flex-wrap gap-2">
+                <!-- Se llena dinámicamente -->
+              </div>
+            </div>
+
+            <!-- JSON Crudo -->
+            <div class="border-t border-slate-800/80 pt-4 space-y-2">
+              <details class="text-xs group">
+                <summary class="cursor-pointer text-slate-400 hover:text-white flex items-center justify-between font-mono">
+                  <span>Ver Respuesta JSON Completa (FastAPI + Azure)</span>
+                  <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition group-open:rotate-180"></i>
+                </summary>
+                <pre id="feedback-raw-json" class="mt-3 p-4 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-cyan-300 overflow-x-auto max-h-48">
+{
+  "status": "Listo para procesar solicitudes"
+}
+                </pre>
+              </details>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 mt-12 py-6 text-center text-xs text-slate-500">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div>Plataforma Coworking Services • LAB 12 PRO (Inteligencia Artificial + Calendario y Descuentos)</div>
+      <div class="flex items-center gap-3">
+        <span class="px-2 py-0.5 rounded bg-slate-900 text-slate-400 font-mono text-[11px]">Puerto 8004</span>
+        <span class="px-2 py-0.5 rounded bg-slate-900 text-slate-400 font-mono text-[11px]">FastAPI + OpenAI</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lógica JavaScript Dinámica -->
+  <script>
+    // Inicializar iconos
+    lucide.createIcons();
+
+    // Establecer fecha por defecto (Mañana)
+    const today = new Date();
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrowStr = tomorrow.toISOString().split('T')[0];
+
+    const dateInput = document.getElementById('rec-date');
+    if (dateInput) {
+      dateInput.value = tomorrowStr;
+      dateInput.min = today.toISOString().split('T')[0];
+    }
+
+    // Mostrar fecha en header
+    const optionsDate = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' };
+    document.getElementById('header-today-date').textContent = today.toLocaleDateString('es-ES', optionsDate);
+
+    // Generar Mini Calendario Semanal de Disponibilidad
+    function renderMiniCalendar() {
+      const grid = document.getElementById('calendar-mini-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      
+      const days = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date();
+        d.setDate(today.getDate() + i);
+        const dayName = days[d.getDay()];
+        const dayNum = d.getDate();
+        const isSelected = i === 1; // Mañana por defecto
+        
+        // Simulación de ocupación
+        let occupancyColor = "bg-emerald-500/20 text-emerald-400 border-emerald-500/30";
+        let statusTag = "Libre";
+        if (i === 2 || i === 4) {
+          occupancyColor = "bg-amber-500/20 text-amber-400 border-amber-500/30";
+          statusTag = "Medio";
+        } else if (i === 3) {
+          occupancyColor = "bg-rose-500/20 text-rose-400 border-rose-500/30";
+          statusTag = "Pico";
+        }
+
+        const col = document.createElement('div');
+        col.className = `p-2 rounded-xl border flex flex-col items-center justify-between cursor-pointer transition ${isSelected ? 'bg-brand-900/50 border-brand-500 text-white' : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:border-slate-700'}`;
+        col.onclick = () => {
+          dateInput.value = d.toISOString().split('T')[0];
+          updateDiscountEstimate();
+          renderMiniCalendar();
+        };
+
+        col.innerHTML = `
+          <span class="text-[10px] uppercase font-bold">${dayName}</span>
+          <span class="text-sm font-black my-0.5">${dayNum}</span>
+          <span class="text-[9px] px-1 py-0.2 rounded font-mono border ${occupancyColor}">${statusTag}</span>
+        `;
+        grid.appendChild(col);
+      }
+    }
+    renderMiniCalendar();
+
+    // Verificación de salud de la API
+    async function checkApiHealth() {
+      const badge = document.getElementById('status-indicator');
+      const text = document.getElementById('status-text');
+      try {
+        const res = await fetch('/health');
+        if (res.ok) {
+          badge.className = "w-2 h-2 rounded-full bg-emerald-400";
+          text.textContent = "API Conectada";
+        } else {
+          throw new Error();
+        }
+      } catch (e) {
+        badge.className = "w-2 h-2 rounded-full bg-rose-500";
+        text.textContent = "Sin conexión (8004)";
+      }
+    }
+    checkApiHealth();
+    setInterval(checkApiHealth, 10000);
+
+    // Navegación entre pestañas
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-brand-600', 'text-white', 'shadow-lg', 'shadow-brand-600/20');
+        btn.classList.add('text-slate-400');
+      });
+      document.querySelectorAll('.tab-content').forEach(content => content.classList.add('hidden'));
+
+      const activeBtn = document.getElementById(`tab-btn-${tabId}`);
+      activeBtn.classList.remove('text-slate-400');
+      activeBtn.classList.add('bg-brand-600', 'text-white', 'shadow-lg', 'shadow-brand-600/20');
+
+      document.getElementById(`tab-content-${tabId}`).classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    // Cálculo dinámico de descuentos en vivo
+    function calculateDiscounts(people, hours, timeStr) {
+      let peopleDiscountPercent = 0;
+      if (people >= 8) peopleDiscountPercent = 0.20;
+      else if (people >= 4) peopleDiscountPercent = 0.15;
+      else if (people >= 2) peopleDiscountPercent = 0.05;
+
+      let hoursDiscountPercent = 0;
+      if (hours >= 6) hoursDiscountPercent = 0.15;
+      else if (hours >= 3) hoursDiscountPercent = 0.10;
+
+      let offPeakDiscountPercent = 0;
+      if (timeStr === "08:00" || timeStr === "12:00" || timeStr === "18:00") {
+        offPeakDiscountPercent = 0.05;
+      }
+
+      const totalPercent = Math.min(peopleDiscountPercent + hoursDiscountPercent + offPeakDiscountPercent, 0.40);
+      return {
+        peoplePercent: peopleDiscountPercent,
+        hoursPercent: hoursDiscountPercent,
+        offPeakPercent: offPeakDiscountPercent,
+        totalPercent: totalPercent
+      };
+    }
+
+    function updateDiscountEstimate() {
+      const people = parseInt(document.getElementById('rec-people').value) || 1;
+      const hours = parseInt(document.getElementById('rec-hours').value) || 1;
+      const timeStr = document.getElementById('rec-time').value;
+
+      const discounts = calculateDiscounts(people, hours, timeStr);
+
+      // Actualizar tags del form
+      document.getElementById('discount-people-tag').textContent = `-${Math.round(discounts.peoplePercent * 100)}% personas`;
+      document.getElementById('discount-hours-tag').textContent = `-${Math.round(discounts.hoursPercent * 100)}% duración`;
+      document.getElementById('live-discount-percent').textContent = `${Math.round(discounts.totalPercent * 100)}% OFF`;
+
+      let descParts = [];
+      if (discounts.peoplePercent > 0) descParts.push(`${Math.round(discounts.peoplePercent * 100)}% por equipo (${people} pers.)`);
+      if (discounts.hoursPercent > 0) descParts.push(`${Math.round(discounts.hoursPercent * 100)}% por ${hours}h`);
+      if (discounts.offPeakPercent > 0) descParts.push(`5% horario valle (${timeStr})`);
+      if (descParts.length === 0) descParts.push("Tarifa base estándar (añade +4 personas o +3h para descuentos)");
+
+      document.getElementById('live-discount-desc').textContent = descParts.join(' + ');
+
+      // Actualizar desglose en la tarjeta si hay valores
+      const ratePerHour = 40000;
+      const subtotal = ratePerHour * hours;
+      const discountPeopleVal = Math.round(subtotal * discounts.peoplePercent);
+      const discountHoursVal = Math.round(subtotal * discounts.hoursPercent);
+      const discountOffPeakVal = Math.round(subtotal * discounts.offPeakPercent);
+      const totalSavings = discountPeopleVal + discountHoursVal + discountOffPeakVal;
+      const finalTotal = subtotal - totalSavings;
+
+      document.getElementById('price-subtotal').textContent = `$${subtotal.toLocaleString('es-CO')}`;
+      document.getElementById('label-discount-people').textContent = `Descuento por Equipo (${people} pers. - ${Math.round(discounts.peoplePercent * 100)}%):`;
+      document.getElementById('price-discount-people').textContent = `-$${discountPeopleVal.toLocaleString('es-CO')}`;
+      
+      document.getElementById('label-discount-duration').textContent = `Descuento por Duración (${hours}h - ${Math.round(discounts.hoursPercent * 100)}%):`;
+      document.getElementById('price-discount-duration').textContent = `-$${discountHoursVal.toLocaleString('es-CO')}`;
+
+      document.getElementById('price-discount-offpeak').textContent = `-$${discountOffPeakVal.toLocaleString('es-CO')}`;
+      document.getElementById('price-final-total').textContent = `$${finalTotal.toLocaleString('es-CO')}`;
+      document.getElementById('price-total-savings').textContent = `¡Ahorraste $${totalSavings.toLocaleString('es-CO')} en total!`;
+
+      // Fecha y personas en cabecera de tarjeta
+      const dateVal = document.getElementById('rec-date').value;
+      document.getElementById('res-date-display').textContent = `📅 ${dateVal} a las ${timeStr}`;
+      document.getElementById('res-people-display').textContent = `👥 ${people} personas (${hours} horas)`;
+    }
+    updateDiscountEstimate();
+
+    // 1. Manejo de Recomendación con IA
+    async function handleRecommend(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-recommend');
+      const btnText = document.getElementById('btn-recommend-text');
+      btn.disabled = true;
+      btnText.textContent = "Procesando con IA...";
+
+      const people = parseInt(document.getElementById('rec-people').value);
+      const hours = parseInt(document.getElementById('rec-hours').value);
+      const budget = parseFloat(document.getElementById('rec-budget').value);
+      const dateVal = document.getElementById('rec-date').value;
+      const timeVal = document.getElementById('rec-time').value;
+
+      const payload = {
+        preferences: {
+          need: document.getElementById('rec-need').value,
+          people: people,
+          hours: hours,
+          budget: budget,
+          date: dateVal,
+          time: timeVal,
+          notes: document.getElementById('rec-notes').value
+        },
+        spaces: [
+          { id: "ESP001", name: "Sala Ejecutiva", capacity: 6, price_per_hour: 40000, wifi: true },
+          { id: "ESP002", name: "Oficina Privada", capacity: 2, price_per_hour: 25000, wifi: true },
+          { id: "ESP003", name: "Sala de Conferencias", capacity: 12, price_per_hour: 60000, wifi: true }
+        ]
+      };
+
+      try {
+        const res = await fetch('/ai/recommend', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        const winnerId = data.recommended_space_id || "ESP001";
+        
+        let spaceName = "ESP001 - Sala Ejecutiva";
+        let baseRate = 40000;
+        if (winnerId.includes("002")) {
+          spaceName = "ESP002 - Oficina Privada";
+          baseRate = 25000;
+        } else if (winnerId.includes("003")) {
+          spaceName = "ESP003 - Sala de Conferencias";
+          baseRate = 60000;
+        }
+
+        document.getElementById('rec-winner-id').textContent = spaceName;
+        document.getElementById('rec-base-rate').textContent = `$${baseRate.toLocaleString('es-CO')}/h`;
+        document.getElementById('rec-confidence-badge').textContent = `Confianza: ${Math.round((data.confidence || 0.95) * 100)}%`;
+        document.getElementById('rec-reasoning').textContent = `"${data.reasoning || 'Espacio seleccionado según criterios óptimos de capacidad y presupuesto.'}"`;
+
+        // Alternativas
+        const altContainer = document.getElementById('rec-alternatives');
+        altContainer.innerHTML = (data.alternatives || ['ESP002', 'ESP003'])
+          .map(alt => `<span class="px-2.5 py-1 rounded-md bg-slate-800 text-xs text-slate-300 font-mono">${alt}</span>`)
+          .join('');
+
+        // Tips
+        const tipsContainer = document.getElementById('rec-tips');
+        tipsContainer.innerHTML = (data.tips || ['Confirma la disponibilidad antes de reservar.'])
+          .map(tip => `<li>${tip}</li>`)
+          .join('');
+
+        document.getElementById('rec-raw-json').textContent = JSON.stringify(data, null, 2);
+        updateDiscountEstimate();
+
+      } catch (err) {
+        alert("Error al conectar con la API de IA. Asegúrate de tener Uvicorn corriendo en el puerto 8004.");
+      } finally {
+        btn.disabled = false;
+        btnText.textContent = "Recomendar y Aplicar Descuento con IA";
+        lucide.createIcons();
+      }
+    }
+
+    // 2. Manejo de Descripción Comercial
+    async function handleDescribe(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-describe');
+      const btnText = document.getElementById('btn-describe-text');
+      btn.disabled = true;
+      btnText.textContent = "Redactando anuncio...";
+
+      const name = document.getElementById('desc-name').value;
+      const capacity = parseInt(document.getElementById('desc-capacity').value);
+      const price = parseFloat(document.getElementById('desc-price').value);
+
+      const payload = {
+        space: { id: "ESP004", name, capacity, price_per_hour: price }
+      };
+
+      try {
+        const res = await fetch('/ai/describe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        document.getElementById('preview-space-name').textContent = name;
+        document.getElementById('preview-cap').textContent = capacity;
+        document.getElementById('preview-price').textContent = `$${price.toLocaleString('es-CO')}`;
+        document.getElementById('preview-desc').textContent = `"${data.commercial_description}"`;
+
+      } catch (err) {
+        alert("Error al generar la descripción comercial.");
+      } finally {
+        btn.disabled = false;
+        btnText.textContent = "Generar Anuncio Comercial";
+        lucide.createIcons();
+      }
+    }
+
+    // Copiar descripción
+    function copyDescription() {
+      const text = document.getElementById('preview-desc').textContent.replace(/"/g, '');
+      navigator.clipboard.writeText(text);
+      const btnText = document.getElementById('copy-btn-text');
+      btnText.textContent = "¡Copiado!";
+      setTimeout(() => btnText.textContent = "Copiar texto", 2000);
+    }
+
+    // 3. Manejo de Análisis de Patrones
+    async function handleAnalyze() {
+      const btn = document.getElementById('btn-analyze');
+      const btnText = document.getElementById('btn-analyze-text');
+      btn.disabled = true;
+      btnText.textContent = "Analizando...";
+
+      const payload = {
+        usage_data: [
+          { space_id: "ESP001", hour: 10, bookings: 8 },
+          { space_id: "ESP001", hour: 14, bookings: 6 },
+          { space_id: "ESP001", hour: 16, bookings: 12 },
+          { space_id: "ESP002", hour: 10, bookings: 1 },
+          { space_id: "ESP002", hour: 14, bookings: 2 },
+          { space_id: "ESP003", hour: 16, bookings: 9 }
+        ]
+      };
+
+      try {
+        const res = await fetch('/ai/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        document.getElementById('analysis-peak-hours').textContent = (data.peak_hours || []).join(', ');
+        document.getElementById('analysis-underutilized').textContent = (data.underutilized_spaces || []).join(', ');
+        document.getElementById('analysis-demand').textContent = (data.predicted_demand_next_week || 'ALTA (+18%)').toUpperCase();
+
+      } catch (err) {
+        alert("Error al realizar el análisis predictivo.");
+      } finally {
+        btn.disabled = false;
+        btnText.textContent = "Re-analizar";
+        lucide.createIcons();
+      }
+    }
+
+    // 4. Manejo de Análisis de Sentimientos (Azure AI Language - LAB 13 & 14)
+    function loadFeedbackPreset(type) {
+      const textarea = document.getElementById('feedback-text');
+      if (type === 'mixed') {
+        textarea.value = "El espacio de coworking es excelente. La conexión a internet es muy rápida, pero las sillas son incómodas y la atención del personal es demasiado lenta.";
+      } else if (type === 'positive') {
+        textarea.value = "¡Excelente coworking! El internet es súper rápido, el café es delicioso y la sala de reuniones es muy cómoda y moderna.";
+      } else if (type === 'negative') {
+        textarea.value = "Pésima experiencia. El aire acondicionado estaba averiado, hacía un calor insoportable y la atención al cliente fue muy deficiente.";
+      }
+    }
+
+    async function handleAnalyzeFeedback(e) {
+      if (e) e.preventDefault();
+      const btn = document.getElementById('btn-feedback');
+      const btnText = document.getElementById('btn-feedback-text');
+      if (btn && btnText) {
+        btn.disabled = true;
+        btnText.textContent = "Analizando con Azure AI...";
+      }
+
+      const textVal = document.getElementById('feedback-text').value;
+      const spaceId = document.getElementById('feedback-space-id').value;
+      const userEmail = document.getElementById('feedback-user-email').value;
+
+      const payload = {
+        text: textVal,
+        space_id: spaceId || null,
+        user_email: userEmail || null
+      };
+
+      try {
+        const res = await fetch('/ai/analyze-feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        const data = await res.json();
+        const analysis = data.analysis || {};
+        const sentimentObj = analysis.sentiment || {};
+        const sentimentStr = (typeof sentimentObj === 'string' ? sentimentObj : sentimentObj.sentiment || 'mixed').toLowerCase();
+        const confidence = sentimentObj.confidence || { positive: 0.60, neutral: 0.05, negative: 0.35 };
+        const aspects = sentimentObj.aspects || [];
+        const keyPhrases = analysis.key_phrases || [];
+        const language = sentimentObj.language || "Spanish";
+
+        // 1. Badge de Sentimiento General
+        const badgeBox = document.getElementById('sentiment-badge-box');
+        const badgeIcon = document.getElementById('sentiment-icon');
+        const badgeText = document.getElementById('sentiment-text');
+
+        if (sentimentStr === 'positive' || sentimentStr === 'positivo') {
+          badgeBox.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-bold text-sm uppercase tracking-wide";
+          badgeIcon.textContent = "😊";
+          badgeText.textContent = "POSITIVO";
+        } else if (sentimentStr === 'negative' || sentimentStr === 'negativo') {
+          badgeBox.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 font-bold text-sm uppercase tracking-wide";
+          badgeIcon.textContent = "😞";
+          badgeText.textContent = "NEGATIVO";
+        } else if (sentimentStr === 'neutral') {
+          badgeBox.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-500/10 border border-slate-500/30 text-slate-300 font-bold text-sm uppercase tracking-wide";
+          badgeIcon.textContent = "😐";
+          badgeText.textContent = "NEUTRAL";
+        } else {
+          badgeBox.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 font-bold text-sm uppercase tracking-wide";
+          badgeIcon.textContent = "⚖️";
+          badgeText.textContent = "MIXTO";
+        }
+
+        // 2. Idioma detectado
+        document.getElementById('feedback-language').textContent = `Idioma: ${language}`;
+
+        // 3. Puntuaciones de Confianza
+        const posPct = Math.round((confidence.positive || 0) * 100);
+        const neuPct = Math.round((confidence.neutral || 0) * 100);
+        const negPct = Math.round((confidence.negative || 0) * 100);
+
+        document.getElementById('score-positive-txt').textContent = `${posPct}%`;
+        document.getElementById('bar-positive').style.width = `${posPct}%`;
+
+        document.getElementById('score-neutral-txt').textContent = `${neuPct}%`;
+        document.getElementById('bar-neutral').style.width = `${neuPct}%`;
+
+        document.getElementById('score-negative-txt').textContent = `${negPct}%`;
+        document.getElementById('bar-negative').style.width = `${negPct}%`;
+
+        // 4. Aspectos Identificados (Opinion Mining)
+        const aspectsContainer = document.getElementById('aspects-container');
+        aspectsContainer.innerHTML = '';
+        document.getElementById('aspects-count-badge').textContent = `${aspects.length} aspectos`;
+
+        if (aspects.length === 0) {
+          aspectsContainer.innerHTML = `<p class="text-xs text-slate-500 col-span-2 italic">No se detectaron aspectos específicos en esta oración.</p>`;
+        } else {
+          aspects.forEach(item => {
+            const isPos = item.sentiment === 'positive';
+            const isNeg = item.sentiment === 'negative';
+            const borderColor = isPos ? 'border-emerald-500/30 bg-emerald-950/20' : (isNeg ? 'border-rose-500/30 bg-rose-950/20' : 'border-slate-800 bg-slate-900/40');
+            const textColor = isPos ? 'text-emerald-400' : (isNeg ? 'text-rose-400' : 'text-slate-400');
+            const icon = isPos ? 'thumbs-up' : (isNeg ? 'thumbs-down' : 'minus');
+
+            const div = document.createElement('div');
+            div.className = `p-3 rounded-xl border ${borderColor} flex flex-col justify-between space-y-1.5`;
+            div.innerHTML = `
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-white capitalize">${item.aspect}</span>
+                <span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full ${textColor} bg-slate-900 border border-slate-800 flex items-center gap-1">
+                  <i data-lucide="${icon}" class="w-3 h-3"></i>
+                  ${item.sentiment}
+                </span>
+              </div>
+              <div class="text-[11px] text-slate-400">
+                Valoración: <span class="font-medium text-slate-200">"${(item.assessments || []).join(', ') || 'N/A'}"</span>
+              </div>
+            `;
+            aspectsContainer.appendChild(div);
+          });
+        }
+
+        // 5. Frases Clave Extraídas
+        const phrasesContainer = document.getElementById('key-phrases-container');
+        phrasesContainer.innerHTML = '';
+        if (keyPhrases.length === 0) {
+          phrasesContainer.innerHTML = `<p class="text-xs text-slate-500 italic">No se identificaron frases clave.</p>`;
+        } else {
+          keyPhrases.forEach(phrase => {
+            const span = document.createElement('span');
+            span.className = "text-xs font-medium px-3 py-1 rounded-lg bg-violet-500/10 text-violet-300 border border-violet-500/20 flex items-center gap-1.5 shadow-sm";
+            span.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-violet-400"></span> ${phrase}`;
+            phrasesContainer.appendChild(span);
+          });
+        }
+
+        // 6. JSON crudo
+        document.getElementById('feedback-raw-json').textContent = JSON.stringify(data, null, 2);
+
+      } catch (err) {
+        console.warn("Feedback error:", err);
+      } finally {
+        if (btn && btnText) {
+          btn.disabled = false;
+          btnText.textContent = "Analizar Sentimiento con Azure AI";
+        }
+        lucide.createIcons();
+      }
+    }
+
+    // Inicializar visualización de aspectos iniciales
+    setTimeout(() => {
+      handleAnalyzeFeedback();
+    }, 1000);
+  </script>
+</body>
+</html>
